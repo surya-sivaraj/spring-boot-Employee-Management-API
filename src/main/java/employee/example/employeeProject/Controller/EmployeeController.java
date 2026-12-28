@@ -2,15 +2,17 @@ package employee.example.employeeProject.Controller;
 
 
 import employee.example.employeeProject.Models.Employee;
-import employee.example.employeeProject.Repository.EmployeeRepository;
+
 import employee.example.employeeProject.Services.EmployeeServices;
+import employee.example.employeeProject.dto.EmployeeRequestDto;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
+
 
 @RestController
 @RequestMapping("/api/v1/employee")
@@ -18,16 +20,12 @@ public class EmployeeController {
     @Autowired
     private EmployeeServices employeeServices;
 
-    @Autowired
-    private EmployeeRepository employeeRepository;
 
     @PostMapping("/create")
-    public ResponseEntity<?> createEmployee(@RequestBody Employee employee){
-        var optional = employeeRepository.findByEmail(employee.getEmail());
-        if(!optional.isEmpty()){
-            return new ResponseEntity<>("employee email is already Exits",HttpStatus.CONFLICT);
-        }
-        return new ResponseEntity<>(employeeServices.createEmployee(employee) , HttpStatus.OK);
+    public ResponseEntity<?> createEmployee(
+            @Valid @RequestBody EmployeeRequestDto dto) {
+
+        return ResponseEntity.ok(employeeServices.createEmployee(dto));
     }
 
     @GetMapping("/all")
@@ -37,31 +35,15 @@ public class EmployeeController {
 
     @GetMapping("/{id}")
     public  ResponseEntity<?> getEmployeeById(@PathVariable String id){
-        try{
-            return  new ResponseEntity<>(employeeServices.getEmployeeById(id),HttpStatus.OK);
-        }catch (Exception e){
-            return new ResponseEntity<>("",HttpStatus.BAD_REQUEST);
-        }
+        return ResponseEntity.ok(employeeServices.getEmployeeById(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Employee> updateEmployee(
+    public ResponseEntity<?> updateEmployee(
             @PathVariable String id,
             @RequestBody Employee incoming) {
 
-        return employeeRepository.findById(id)
-                .map(existing -> {
-                    if (incoming.getName() != null) existing.setName(incoming.getName());
-                    if (incoming.getEmail() != null) existing.setEmail(incoming.getEmail());
-                    if (incoming.getDepartment() != null) existing.setDepartment(incoming.getDepartment());
-                    if (incoming.getDedignation() != null) existing.setDedignation(incoming.getDedignation());
-                    if (incoming.getSalary() != null) existing.setSalary(incoming.getSalary());
-                    if (incoming.getJoiningDate() != null) existing.setJoiningDate(incoming.getJoiningDate());
-                    if (incoming.getActive() != null) existing.setActive(incoming.getActive());
-
-                    return ResponseEntity.ok(employeeRepository.save(existing));
-                })
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(employeeServices.updateEmployee(id , incoming));
     }
 
     @DeleteMapping("/{id}")
@@ -72,7 +54,7 @@ public class EmployeeController {
     //search By department
     @GetMapping("/search")
     public ResponseEntity<List<Employee>> findByDeparment(@RequestParam(name = "dept") String department){
-        return new ResponseEntity<>(employeeRepository.findByDepartment(department) , HttpStatus.OK);
+        return new ResponseEntity<>(employeeServices.searchBydeparment(department) , HttpStatus.OK);
     }
 
     //GetAllUsersis the User is active
@@ -88,16 +70,13 @@ public class EmployeeController {
 
     @GetMapping("/active1")
     public ResponseEntity<List<Employee>> findEmployeeIsActive1(){
-        return new ResponseEntity<>(employeeRepository.findByActiveTrue(),HttpStatus.OK);
+        return new ResponseEntity<>(employeeServices.findActiveEmployees(),HttpStatus.OK);
     }
     //deactivate the employee
     @PatchMapping("/{id}/deactivate")
-    public ResponseEntity<Employee> deactivateEmployeee(@PathVariable String id){
-        return employeeRepository.findById(id)
-                .map(employee -> {
-                    employee.setActive(false);
-                    return ResponseEntity.ok(employeeRepository.save(employee));
-                }).orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<?> deactivateEmployee(@PathVariable String id) {
+     return ResponseEntity.ok(employeeServices.deactivateEmployee(id));
+
     }
 
 }
