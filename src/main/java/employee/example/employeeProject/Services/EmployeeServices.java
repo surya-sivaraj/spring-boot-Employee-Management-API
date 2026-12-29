@@ -4,13 +4,13 @@ import employee.example.employeeProject.Models.Employee;
 import employee.example.employeeProject.Repository.EmployeeRepository;
 import employee.example.employeeProject.dto.EmployeeRequestDto;
 import employee.example.employeeProject.dto.EmployeeResponseDto;
+import employee.example.employeeProject.dto.EmployeeUpdateDto;
 import employee.example.employeeProject.exception.DuplicateEmailException;
 import employee.example.employeeProject.exception.EmployeeNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.stereotype.Service;
 
-import java.util.NoSuchElementException;
 
 import java.util.List;
 
@@ -24,6 +24,12 @@ public class EmployeeServices {
         if(employeeRepository.findByEmail(dto.getEmail()).isPresent()){
             throw new DuplicateEmailException( "Employee email already exists");
         }
+//        try {
+//            Thread.sleep(8000);
+//        } catch (InterruptedException e) {
+//            Thread.currentThread().interrupt();
+//            throw new IllegalStateException("Request interrupted", e);
+//        }
         Employee employee = new Employee();
 
         employee.setName(dto.getName());
@@ -32,15 +38,21 @@ public class EmployeeServices {
         employee.setDesignation(dto.getDesignation());
         employee.setJoiningDate(dto.getJoiningDate());
         employee.setSalary(dto.getSalary());
-        return employeeRepository.save(employee);
+
+        Employee saveEmployee = employeeRepository.save(employee);
+        return maptoResponseDto(saveEmployee);
     }
 
-    public List<Employee> getAllEmployees(){
-        return employeeRepository.findAll();
+    public List<EmployeeResponseDto> getAllEmployees(){
+        return employeeRepository.findAll()
+                .stream()
+                .map(this::maptoResponseDto)
+                .toList();
     }
 
-    public Employee getEmployeeById(String id){
-        return employeeRepository.findById(id).orElseThrow(()-> new EmployeeNotFoundException("Employee not found"));
+    public EmployeeResponseDto getEmployeeById(String id){
+        Employee getemployee =  employeeRepository.findById(id).orElseThrow(()-> new EmployeeNotFoundException("Employee not found"));
+        return maptoResponseDto(getemployee);
     }
 
 //    public Employee updateEmployee(Employee employee){
@@ -48,30 +60,55 @@ public class EmployeeServices {
 //    }
 
     public void deleteEmployee(String id){
+         if(!employeeRepository.existsById(id)){
+             throw new EmployeeNotFoundException("Employee not found");
+         }
+
         employeeRepository.deleteById(id);
     }
 
     //search by department
 
-    public List<Employee> searchBydeparment(String dept){
-        return employeeRepository.findByDepartment(dept);
+    public List<EmployeeResponseDto> searchBydeparment(String dept){
+        return employeeRepository.findByDepartmentIgnoreCase(dept)
+                .stream()
+                .map(this::maptoResponseDto)
+                .toList();
     }
 
-    public List<Employee> findActiveEmployees(){
-        return employeeRepository.findByActiveTrue();
+    public List<EmployeeResponseDto> findActiveEmployees(){
+        return employeeRepository.findByActiveTrue()
+                .stream()
+                .map(this::maptoResponseDto)
+                .toList();
     }
 
-    public Employee updateEmployee(String id, Employee incoming) {
+    public EmployeeResponseDto updateEmployee(String id, EmployeeUpdateDto incoming) {
 
         Employee existing = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException("Employee not found"));
+                        new EmployeeNotFoundException("Employee not found"));
+         var Optional = employeeRepository.findByEmail(existing.getEmail());
+
+         if(Optional.isPresent()){
+             throw new DuplicateEmailException("Employee email already exists");
+         }
 
         if (incoming.getName() != null)
             existing.setName(incoming.getName());
 
-        if (incoming.getEmail() != null)
+        if (incoming.getEmail() != null) {
+
+            var emailOwner = employeeRepository.findByEmail(incoming.getEmail());
+
+            if (emailOwner.isPresent() &&
+                    !emailOwner.get().getId().equals(existing.getId())) {
+
+                throw new DuplicateEmailException("Employee email already exists");
+            }
+
             existing.setEmail(incoming.getEmail());
+        }
 
         if (incoming.getDepartment() != null)
             existing.setDepartment(incoming.getDepartment());
@@ -85,10 +122,12 @@ public class EmployeeServices {
         if (incoming.getJoiningDate() != null)
             existing.setJoiningDate(incoming.getJoiningDate());
 
-        return employeeRepository.save(existing);
+        Employee updateEmployee =  employeeRepository.save(existing);
+
+        return maptoResponseDto(updateEmployee);
     }
 
-    public Employee deactivateEmployee(String id) {
+    public EmployeeResponseDto deactivateEmployee(String id) {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
@@ -96,15 +135,16 @@ public class EmployeeServices {
 
         employee.setActive(false);
 
-        return employeeRepository.save(employee);
+        Employee deactivateEmployee =  employeeRepository.save(employee);
+        return maptoResponseDto(deactivateEmployee);
     }
 
 
-    public EmployeeResponseDto maptoResponseDto(Employee employee){
+    private EmployeeResponseDto maptoResponseDto(Employee employee){
         EmployeeResponseDto employeeResponse = new EmployeeResponseDto();
         employeeResponse.setId(employee.getId());
         employeeResponse.setName(employee.getName());
-        employeeResponse.setName(employee.getEmail());
+        employeeResponse.setEmail(employee.getEmail());
         employeeResponse.setDepartment(employee.getDepartment());
         employeeResponse.setDesignation(employee.getDesignation());
         employeeResponse.setJoiningDate(employee.getJoiningDate());

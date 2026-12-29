@@ -1,6 +1,6 @@
 package employee.example.employeeProject.exception;
 
-import ch.qos.logback.core.pattern.util.RegularEscapeUtil;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -50,6 +51,15 @@ public class GlobalExceptionHandler {
                         "status", 400,
                         "message", "Validation failed",
                         "errors", errors
+                ));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<Map<String , Object>>  handleDuplicateEmail(DuplicateKeyException e){
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of(
+                        "status", 409,
+                        "message", "Duplicate value already exists"
                 ));
     }
 }

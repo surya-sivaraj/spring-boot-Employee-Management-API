@@ -11,6 +11,6 @@ import java.util.Optional;
 public interface EmployeeRepository extends MongoRepository<Employee,String > {
 
     Optional<Employee> findByEmail(String email);
-    List<Employee> findByDepartment(String deprt);
+    List<Employee> findByDepartmentIgnoreCase(String deprt);
     List<Employee> findByActiveTrue();
 }
